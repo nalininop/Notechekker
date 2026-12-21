@@ -1,0 +1,229 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Writing activity</title>
+<meta name="claude:search" content="A writing journal with a yearly activity heatmap, streaks, a monthly calendar and a word bank. Dark blue glass design with green activity squares, similar to a coding-practice submission calendar.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1524;--card:#142136;--line:#26395a;--ink:#e3edfa;--mute:#8ba0bf;--acc:#5cc8ff;--l0:#24324a;--l1:#9be9c4;--l2:#55d39a;--l3:#22b573;--l4:#39ff9d}
+body{margin:0 auto;max-width:960px;padding:16px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0;overflow-x:auto}
+h1{font-size:1.5rem}h2{font-size:1rem;margin:0 0 10px}
+input,textarea,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+button{cursor:pointer;border-color:var(--acc)}textarea,#title{width:100%;box-sizing:border-box;margin:6px 0}
+.row{display:flex;gap:24px;flex-wrap:wrap;align-items:center}.row b{display:block;font-size:1.5rem;color:var(--acc)}small{color:var(--mute)}
+#months,#heat{display:grid;grid-auto-flow:column;grid-auto-columns:13px;gap:3px;width:max-content;margin-left:32px}#months{font-size:11px;height:18px;white-space:nowrap}
+#heat{grid-template-rows:repeat(7,13px);margin:0}.c{width:13px;height:13px;padding:0;border:0;border-radius:3px;background:var(--l0)}
+.l1{background:var(--l1)}.l2{background:var(--l2)}.l3{background:var(--l3)}.l4{background:var(--l4)}
+#wd{display:grid;grid-template-rows:repeat(7,13px);gap:3px;font-size:10px;width:29px}
+#month{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}#month button{min-height:56px;padding:4px;border-color:var(--line)}#month .on{border-color:var(--l3);background:#163a3a}
+.entry{display:block;width:100%;text-align:left;margin:4px 0;border-color:var(--line)}progress{width:100%;accent-color:var(--acc)}[hidden]{display:none!important}
+
+:root{--bg:#070d1c;--card:rgba(22,36,66,.62);--line:rgba(125,170,255,.18);--acc:#67e8f9;--vio:#8b9bff}
+body{max-width:1040px;font-family:Sora,system-ui,sans-serif;min-height:100vh;background:radial-gradient(700px 420px at 8% -5%,#123f6b,transparent),radial-gradient(650px 500px at 100% 15%,#2a2568,transparent),var(--bg) fixed}
+section{border-radius:20px;padding:22px;backdrop-filter:blur(14px)}h1{font-size:clamp(1.4rem,4vw,2.1rem);letter-spacing:-.02em}
+nav{gap:8px!important;position:sticky;top:0;z-index:2;padding:10px 0;backdrop-filter:blur(10px)}
+button{border-radius:999px;padding:8px 16px;border-color:var(--line)}button:hover,button:focus-visible{border-color:var(--acc)}#new{background:linear-gradient(100deg,var(--acc),var(--vio));color:#071022;font-weight:700}
+#stats,#streaks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;background:none;border:0;padding:0;backdrop-filter:none}
+#stats div,#streaks div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.row b{font-size:1.8rem}.c{border-radius:4px;padding:0}.c:hover{outline:2px solid var(--acc)}.l4{box-shadow:0 0 8px #39ff9d88}
+#month button{border-radius:12px}.entry{border-radius:14px;padding:12px 16px}
+#body{font-size:1.05rem;line-height:1.8;min-height:240px}#title{font-size:1.3rem;font-weight:600}
+#ring{width:130px;height:130px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--acc) calc(var(--p)*1%),#24324a 0)}
+#ring span{width:104px;height:104px;border-radius:50%;background:#0d1830;display:grid;place-items:center;font-size:1.4rem;font-weight:700}#prog{display:none}
+#bars{display:flex;align-items:flex-end;gap:4px;height:110px}#bars i{flex:1;min-height:3px;border-radius:5px 5px 0 0;background:linear-gradient(var(--acc),var(--vio))}
+.focus #editor{position:fixed;inset:0;margin:0;z-index:9;background:#070d1c;overflow:auto;padding:6vh max(20px,calc(50vw - 360px))}.focus #body{min-height:60vh}
+</style></head><body>
+<section id="auth"><h2>Sign in to your journal</h2><input id="email" type="email" placeholder="Email"> <input id="pw" type="password" placeholder="Password"> <button id="in">Sign in</button> <button id="up">Create account</button><p id="amsg"></p></section>
+<main id="app" hidden>
+<h1 id="hello"></h1>
+<nav class="row"><button id="tabD">Dashboard</button><button id="tabC">Calendar</button><button id="new">New entry</button><button id="out">Sign out</button></nav>
+<section id="editor" hidden><input id="title" placeholder="Title"><textarea id="body" rows="10" placeholder="Start writing"></textarea><div class="row"><small id="status"></small><small id="clock"></small><button id="del">Delete entry</button><button id="focus">Focus mode</button><button id="sprint">10-minute sprint</button><input id="mean" placeholder="Meaning (optional)"><button id="word">Save selected word</button><button id="histb">Version history</button><button id="close">Close</button></div><div class="row" style="gap:8px;margin-top:12px"><select id="mode"><option value="grammar">Fix grammar</option><option value="friendly">Friendly tone</option><option value="formal">Formal tone</option><option value="confident">Confident tone</option></select><input id="pass" type="password" placeholder="Coach passcode"><button id="coach">Check my writing</button></div><div id="result"></div><div id="hist"></div></section>
+<section class="dash row" id="stats"></section>
+<section><div class="row"><h2 id="sum"></h2><select id="year"></select></div><div style="display:flex;gap:3px"><div id="wd" style="padding-top:18px"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span></div><div><div id="months" style="margin:0"></div><div id="heat"></div></div></div></section>
+<section id="info" hidden></section>
+<section class="dash row" id="streaks"></section>
+<section class="cal"><div class="row"><button id="prev">Previous</button><h2 id="mname"></h2><button id="next">Next</button></div><div id="month"></div></section>
+<section class="cal"><h2>Monthly summaries</h2><div class="row" id="msum"></div></section>
+<section class="dash"><h2>Recent entries</h2><input id="find" type="search" placeholder="Search all entries"><div id="recent"></div></section>
+<section class="dash"><h2>Today’s goal</h2><div id="ring"><span id="pct"></span></div><progress id="prog"></progress><small id="ptext"></small>
+<div class="row">Daily goal <input id="goal" type="number" min="1">Level thresholds <input id="th">Timezone <input id="tz"><button id="save">Save settings</button></div></section>
+<section class="dash"><h2>Vocabulary</h2><p id="vocab"></p></section>
+<section class="dash"><h2>Words in the last 30 days</h2><div id="bars"></div></section>
+<section class="dash"><h2>Word bank</h2><small>Select a word’s status to move it from new to learning to learned.</small><div class="row" id="bank" style="gap:8px"></div></section>
+<section class="dash"><h2>Your data</h2><button id="export">Copy all entries</button></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const URL_='YOUR_SUPABASE_URL', KEY='YOUR_SUPABASE_ANON_KEY';
+const $=id=>document.getElementById(id), LOCAL=!URL_.startsWith('http'), db=LOCAL?localDb():supabase.createClient(URL_,KEY);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+const words=s=>(s.match(/\S+/g)||[]).length, date=s=>new Date(s+'T00:00:00Z'), iso=d=>d.toISOString().slice(0,10);
+const add=(s,n)=>{const d=date(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)};
+const fmt=(s,o)=>date(s).toLocaleDateString('en',{timeZone:'UTC',...o});
+let user,prof,days={},entries=[],S={},view='dash',month,cur,timer,queue=Promise.resolve(),last=0;
+
+async function ok(q){const{data,error}=await q;if(error)throw error;return data}
+async function all(table,order){let out=[],i=0,p;do{p=await ok(db.from(table).select('*').order(order,{ascending:false}).range(i,i+999));out.push(...p);i+=1000}while(p.length===1000);return out}
+async function load(){
+  await ok(db.from('profiles').upsert({user_id:user.id,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone},{onConflict:'user_id',ignoreDuplicates:true}));
+  prof=await ok(db.from('profiles').select('*').single());
+  days=Object.fromEntries((await all('daily_activity','day')).map(d=>[d.day,d]));
+  entries=(await all('journal_entries','created_at')).filter(e=>!e.deleted_at);
+  S=await ok(db.rpc('writing_stats'));month??=S.today.slice(0,7);render();
+}
+const level=w=>prof.thresholds.filter(t=>w>=t).length;
+const cards=a=>a.map(([n,l])=>`<div><b>${n}</b><small>${l}</small></div>`).join('');
+const list=a=>a.map(e=>`<button class="entry" data-id="${e.id}">${esc(e.title||'Untitled')} <small>${e.day}, ${e.word_count} words</small></button>`).join('');
+function info(k){const d=days[k]||{};$('info').hidden=false;
+  $('info').innerHTML=`<h2>${fmt(k,{dateStyle:'full'})}</h2><div class="row">${cards([[d.sessions||0,'sessions'],[d.words||0,'words'],[d.entries||0,'entries'],[d.corrections||0,'AI corrections'],[d.vocab||0,'words saved'],[Math.round((d.seconds||0)/60),'minutes'],[(d.words||0)>=prof.daily_goal?'Yes':'No','goal met']])}</div>${list(entries.filter(e=>e.day===k))}`}
+function render(){
+  const t=S.today, y=$('year').value||'past';
+  const first=Object.keys(days).sort()[0]||t, ys=[];for(let i=+t.slice(0,4);i>=+first.slice(0,4);i--)ys.push(i);
+  $('year').innerHTML='<option value="past">Past year</option>'+ys.map(i=>`<option>${i}</option>`).join('');$('year').value=y;
+  const a=y==='past'?add(t,-364):y+'-01-01', b=y==='past'?t:y+'-12-31';
+  let cells='<span></span>'.repeat(date(a).getUTCDay()),labels={},n=date(a).getUTCDay(),sub=0,act=0;
+  for(let k=a;k<=b;k=add(k,1),n++){const d=days[k]||{};sub+=d.entries||0;act+=d.words>0?1:0;
+    if(k===a||k.endsWith('-01'))labels[Math.floor(n/7)+1]=fmt(k,{month:'short'});
+    cells+=`<button class="c l${level(d.words||0)}" data-day="${k}" title="${k}: ${d.words||0} words, ${d.entries||0} entries" aria-label="${k}, ${d.words||0} words"></button>`}
+  $('heat').innerHTML=cells;$('months').innerHTML=Object.entries(labels).map(([c,l])=>`<span style="grid-column:${c}">${l}</span>`).join('');
+  $('sum').textContent=`${sub} submissions, ${act} active days, ${y==='past'?'in the past year':'in '+y}`;
+  $('hello').textContent=`Welcome back. ${fmt(t,{dateStyle:'full'})}`;
+  $('stats').innerHTML=cards([[S.words,'total words'],[S.sessions,'sessions'],[entries.length,'entries'],[S.ai,'AI requests']]);
+  $('streaks').innerHTML=cards([[S.current,'current streak'],[S.longest,'longest streak'],[S.active,'active days'],[S.inactive,'inactive days']]);
+  $('recent').innerHTML=list(entries.slice(0,5))||'No entries yet. Select New entry to start.';
+  const w=days[t]?.words||0;$('prog').max=prof.daily_goal;$('prog').value=w;$('ptext').textContent=`${w} of ${prof.daily_goal} words`;
+  $('goal').value=prof.daily_goal;$('th').value=prof.thresholds.join(',');$('tz').value=prof.timezone;
+  $('vocab').textContent=`${Object.values(days).reduce((s,d)=>s+d.vocab,0)} words saved`;
+  const m=month+'-01';$('mname').textContent=fmt(m,{month:'long',year:'numeric'});
+  let g=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<small>${x}</small>`).join('')+'<span></span>'.repeat(date(m).getUTCDay());
+  for(let k=m;k.startsWith(month);k=add(k,1)){const x=days[k]?.words||0;g+=`<button data-day="${k}" class="${x?'on':''}">${+k.slice(8)}<br><small>${x||''}</small></button>`}
+  $('month').innerHTML=g;
+  const sums={};Object.values(days).filter(d=>y==='past'?d.day>=a:d.day.startsWith(y)).forEach(d=>sums[d.day.slice(0,7)]=(sums[d.day.slice(0,7)]||0)+d.words);
+  $('msum').innerHTML=cards(Object.keys(sums).sort().map(k=>[sums[k],fmt(k+'-01',{month:'short',year:'numeric'})]))||'No activity yet.';
+  document.querySelectorAll('.dash').forEach(e=>e.hidden=view!=='dash');document.querySelectorAll('.cal').forEach(e=>e.hidden=view!=='cal');
+}
+// Editor: local backup first, then the database
+const draftKey=()=>'draft:'+user.id;
+function open(e){cur=e?{id:e.id,sid:crypto.randomUUID(),isNew:false,at:e.updated_at,dur:e.duration_seconds,secs:0}:{id:crypto.randomUUID(),sid:crypto.randomUUID(),isNew:true,dur:0,secs:0};
+  $('title').value=e?.title||'';$('body').value=e?.body||'';$('status').textContent='';$('editor').hidden=false;$('body').focus()}
+function typed(){const now=Date.now(),gap=Math.round((now-last)/1000);if(gap<30)cur.secs+=gap;last=now;
+  try{localStorage[draftKey()]=JSON.stringify({...cur,title:$('title').value,body:$('body').value})}catch{}
+  $('status').textContent=`${words($('body').value)} words, not yet saved`;clearTimeout(timer);timer=setTimeout(flush,1500)}
+function flush(){clearTimeout(timer);const c=cur,title=$('title').value,body=$('body').value;if(!c||!words(body))return queue;
+  return queue=queue.then(async()=>{
+    const row={title,body,duration_seconds:c.dur+c.secs};
+    const r=c.isNew?await ok(db.from('journal_entries').insert({id:c.id,...row}).select())
+      :await ok(db.from('journal_entries').update(row).eq('id',c.id).eq('updated_at',c.at).select());
+    if(!r.length)throw Error('This entry changed on another device. Copy your text, then reopen it.');
+    c.isNew=false;c.at=r[0].updated_at;
+    await ok(db.from('writing_sessions').upsert({id:c.sid,entry_id:c.id,seconds:c.secs}));
+    try{if($('body').value===body)localStorage.removeItem(draftKey())}catch{}
+    $('status').textContent='Saved';await load();
+  }).catch(e=>$('status').textContent='Not saved: '+e.message)}
+$('title').oninput=$('body').oninput=typed;
+$('new').onclick=async()=>{await flush();open()};
+$('close').onclick=async()=>{await flush();$('editor').hidden=true};
+$('del').onclick=async()=>{if($('del').textContent==='Delete entry'){$('del').textContent='Select again to delete';return}
+  clearTimeout(timer);await queue;if(!cur.isNew)await ok(db.from('journal_entries').update({deleted_at:new Date().toISOString()}).eq('id',cur.id));
+  try{localStorage.removeItem(draftKey())}catch{}cur=null;$('del').textContent='Delete entry';$('editor').hidden=true;load()};
+document.body.addEventListener('click',async e=>{const b=e.target.closest('[data-day],[data-id]');if(!b)return;
+  if(b.dataset.day)info(b.dataset.day);else{await flush();open(entries.find(x=>x.id===b.dataset.id))}});
+$('year').onchange=render;$('tabD').onclick=()=>{view='dash';render()};$('tabC').onclick=()=>{view='cal';render()};
+const shift=n=>{const d=date(month+'-01');d.setUTCMonth(d.getUTCMonth()+n);month=iso(d).slice(0,7);render()};
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
+$('save').onclick=async()=>{try{await ok(db.from('profiles').update({daily_goal:+$('goal').value,thresholds:$('th').value.split(',').map(Number),timezone:$('tz').value.trim()}).eq('user_id',user.id));await load()}catch(e){$('ptext').textContent=e.message}};
+const auth=async fn=>{const{data,error}=await db.auth[fn]({email:$('email').value,password:$('pw').value});if(error)$('amsg').textContent=error.message;else if(data.session)location.reload();else $('amsg').textContent='Check your email to confirm, then sign in.'};
+$('in').onclick=()=>auth('signInWithPassword');$('up').onclick=()=>auth('signUp');
+$('out').onclick=async()=>{await flush();await db.auth.signOut();location.reload()};
+window.onfocus=()=>user&&load();
+db.auth.getSession().then(async({data})=>{if(!data.session)return;user=data.session.user;$('auth').hidden=true;$('app').hidden=false;await load();
+  try{const d=JSON.parse(localStorage[draftKey()]||'null');if(d){open();cur=d;$('title').value=d.title;$('body').value=d.body;flush()}}catch{}});
+
+function found(){const q=$('find').value.toLowerCase();$('recent').innerHTML=list(q?entries.filter(e=>(e.title+' '+e.body).toLowerCase().includes(q)):entries.slice(0,5))||(q?'No matching entries.':'No entries yet. Select New entry to start.')}
+async function bank(){const v=await all('vocabulary','created_at');$('bank').innerHTML=v.map(x=>`<button data-v="${x.id}" data-s="${x.status}" title="${esc(x.meaning||'')}">${esc(x.word)} <small>${x.status}</small></button>`).join('')||'Select a word while writing, then save it.'}
+const base=render;
+render=()=>{base();found();bank();const t=S.today,p=Math.min(100,Math.round((days[t]?.words||0)/prof.daily_goal*100));
+  $('ring').style.setProperty('--p',p);$('pct').textContent=p+'%';
+  const last30=Array.from({length:30},(_,i)=>add(t,i-29)),max=Math.max(1,...last30.map(k=>days[k]?.words||0));
+  $('bars').innerHTML=last30.map(k=>`<i style="height:${(days[k]?.words||0)/max*100}%" title="${k}: ${days[k]?.words||0} words"></i>`).join('')};
+$('year').onchange=render;$('find').oninput=found;
+$('bank').onclick=async e=>{const b=e.target.closest('[data-v]');if(!b)return;const n={new:'learning',learning:'learned',learned:'new'}[b.dataset.s];await ok(db.from('vocabulary').update({status:n}).eq('id',b.dataset.v));bank()};
+$('word').onclick=async()=>{const t=$('body'),w=t.value.slice(t.selectionStart,t.selectionEnd).trim().toLowerCase();
+  if(!w){$('status').textContent='Select a word in your text first';return}
+  await flush();if(cur.isNew)return;const meaning=$('mean').value;$('mean').value='';
+  await ok(db.from('vocabulary').upsert({word:w,meaning,entry_id:cur.id},{onConflict:'user_id,word',ignoreDuplicates:true}));$('status').textContent='Word saved';load()};
+let versions=[];
+$('histb').onclick=async()=>{await flush();versions=await ok(db.from('entry_revisions').select('*').eq('entry_id',cur.id).order('saved_at',{ascending:false}).limit(10));
+  $('hist').innerHTML=versions.map((v,i)=>`<button class="entry" data-r="${i}">Restore ${new Date(v.saved_at).toLocaleString()} <small>${esc((v.body||'').slice(0,60))}</small></button>`).join('')||'No earlier versions yet.'};
+$('hist').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const v=versions[b.dataset.r];$('title').value=v.title;$('body').value=v.body;$('hist').innerHTML='';typed()};
+let tick;const stop=()=>{clearInterval(tick);$('clock').textContent=''};
+$('sprint').onclick=()=>{stop();const end=Date.now()+600000,start=words($('body').value);tick=setInterval(()=>{const left=Math.max(0,Math.round((end-Date.now())/1000)),n=words($('body').value)-start;
+  $('clock').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} left, ${n} new words`;if(!left){clearInterval(tick);$('clock').textContent=`Sprint done: ${n} new words`}},500)};
+$('focus').onclick=()=>document.body.classList.toggle('focus');
+const leave=()=>{stop();$('hist').innerHTML='';document.body.classList.remove('focus')};
+for(const id of ['close','new','del'])$(id).addEventListener('click',leave);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('focus');if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();flush()}});
+$('export').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(entries,null,2));$('export').textContent='Copied'}catch{$('export').textContent='Copying is blocked here'}};
+if(LOCAL)$('out').hidden=true;
+// Used until Supabase keys are added: same calls, saved in this browser
+function localDb(){
+  let T={};try{T=JSON.parse(localStorage.ink||'{}')}catch{}
+  for(const n of ['profiles','journal_entries','entry_revisions','writing_sessions','ai_messages','vocabulary'])T[n]??=[];
+  const save=()=>{try{localStorage.ink=JSON.stringify(T)}catch{throw Error('Browser storage is full or blocked')}};
+  const zone=()=>T.profiles[0]?.timezone, today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:zone()}).format(new Date());
+  const now=()=>new Date().toISOString();
+  const fix=r=>{if(r.body!==undefined){r.word_count=words(r.body);r.char_count=r.body.length;r.updated_at=now()+Math.random()}};
+  function activity(){const D={},at=k=>D[k]??={day:k,words:0,entries:0,sessions:0,seconds:0,corrections:0,vocab:0,ai_requests:0};
+    for(const e of T.journal_entries)if(!e.deleted_at&&e.word_count){const d=at(e.day);d.words+=e.word_count;d.entries++}
+    for(const x of T.writing_sessions){const d=at(x.day);d.sessions++;d.seconds+=x.seconds}
+    for(const m of T.ai_messages){const d=at(m.day);if(m.role==='user')d.ai_requests++;if(m.improved_text!=null)d.corrections++}
+    for(const v of T.vocabulary)at(v.day).vocab++;return Object.values(D)}
+  function stats(){const t=today(),a=activity().filter(d=>d.words).map(d=>d.day).sort();let run=0,longest=0,prev;
+    for(const k of a){run=prev&&add(prev,1)===k?run+1:1;longest=Math.max(longest,run);prev=k}
+    return{today:t,current:prev>=add(t,-1)?run:0,longest,active:a.length,inactive:a.length?Math.round((date(t)-date(a[0]))/864e5)+1-a.length:0,
+      words:activity().reduce((n,d)=>n+d.words,0),sessions:T.writing_sessions.length,ai:T.ai_messages.filter(m=>m.role==='user').length}}
+  function from(table){let op='select',val,opt={},f=[],sort,range,one;
+    const run=()=>{const rows=table==='daily_activity'?activity():T[table];
+      let hit=rows.filter(r=>f.every(([k,v])=>r[k]===v));
+      if(op==='insert'||op==='upsert'){const keys=(opt.onConflict||'id').split(',');
+        const old=op==='upsert'&&rows.find(r=>keys.every(k=>r[k]===(k==='user_id'?'me':val[k])));
+        if(old){if(!opt.ignoreDuplicates)Object.assign(old,val);hit=[old]}
+        else{const r={user_id:'me',id:crypto.randomUUID(),created_at:now(),...(table==='profiles'?{daily_goal:300,thresholds:[1,50,150,300]}:{day:today()}),...(table==='vocabulary'?{status:'new'}:{}),...val};fix(r);rows.push(r);hit=[r]}
+        save()}
+      if(op==='update'){for(const r of hit){
+          if(table==='journal_entries'){const last=T.entry_revisions.findLast(v=>v.entry_id===r.id);
+            if(val.deleted_at||!last||Date.now()-Date.parse(last.saved_at)>3e5)T.entry_revisions.push({entry_id:r.id,title:r.title,body:r.body,saved_at:now()})}
+          Object.assign(r,val);fix(r)}save()}
+      if(sort)hit=[...hit].sort((x,y)=>String(y[sort]).localeCompare(String(x[sort])));
+      if(range)hit=hit.slice(range[0],range[1]+1);
+      return{data:structuredClone(one?hit[0]:hit),error:null}};
+    const q={select:()=>q,single:()=>(one=true,q),eq:(k,v)=>(f.push([k,v]),q),order:k=>(sort=k,q),range:(a,b)=>(range=[a,b],q),
+      insert:v=>(op='insert',val=v,q),update:v=>(op='update',val=v,q),upsert:(v,o={})=>(op='upsert',val=v,opt=o,q),
+      then:(yes,no)=>new Promise(r=>r(run())).then(yes,no)};return q}
+  return{from,rpc:async()=>({data:stats(),error:null}),auth:{getSession:async()=>({data:{session:{user:{id:'me'}}}}),signOut:async()=>{}}}
+}
+
+// AI coach: the API key stays on the server, in netlify/functions/coach.mjs
+try{$('pass').value=localStorage.coachPass||''}catch{}
+$('coach').onclick=async()=>{
+  const text=$('body').value,mode=$('mode').value,out=$('result');
+  if(!words(text)){out.textContent='Write something first.';return}
+  $('coach').disabled=true;out.textContent='Checking your writing…';
+  try{
+    await flush();const entry=cur;if(entry.isNew)throw Error('Save the entry first.');
+    const r=await fetch('/.netlify/functions/coach',{method:'POST',headers:{'content-type':'application/json','x-passcode':$('pass').value},body:JSON.stringify({text,mode})});
+    const d=await r.json().catch(()=>({error:'The coach is not available. Check that the function is deployed.'}));
+    if(!r.ok||d.error)throw Error(d.error||'The coach could not answer.');
+    try{localStorage.coachPass=$('pass').value}catch{}
+    if(cur!==entry)return;
+    const base={conversation_id:crypto.randomUUID(),entry_id:entry.id,mode};
+    await ok(db.from('ai_messages').insert({...base,role:'user',content:text}));
+    await ok(db.from('ai_messages').insert({...base,role:'assistant',content:JSON.stringify(d.changes),original_text:text,improved_text:d.corrected}));
+    out.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;white-space:pre-wrap"><div><h2>Yours</h2>${esc(text)}</div><div><h2>Suggested</h2>${esc(d.corrected)}</div></div>
+      <ul>${d.changes.map(c=>`<li><s>${esc(c.original)}</s> <b>${esc(c.replacement)}</b>: ${esc(c.reason)}</li>`).join('')||'<li>No mistakes found.</li>'}</ul><button id="use">Use suggested text</button> <button id="keep">Keep mine</button>`;
+    $('keep').onclick=()=>out.innerHTML='';
+    $('use').onclick=()=>{if($('body').value!==text){$('status').textContent='Your text changed. Check it again first.';return}$('body').value=d.corrected;out.innerHTML='';typed()};
+    load();
+  }catch(e){out.textContent=e.message}finally{$('coach').disabled=false}
+};
+for(const id of ['close','new','del'])$(id).addEventListener('click',()=>$('result').innerHTML='');
+document.body.addEventListener('click',e=>{if(e.target.closest('[data-id]'))$('result').innerHTML=''});
+</html>
